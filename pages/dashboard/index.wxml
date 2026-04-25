@@ -33,6 +33,7 @@
       <view class="kpi-row">
         <text class="kpi-value">{{ stats.todayInspections }}</text>
         <text wx:if="{{ inspectionTrend !== 0 }}" class="kpi-trend {{ inspectionTrend > 0 ? 'up' : 'down' }}">{{ inspectionTrend > 0 ? '▲' : '▼' }} {{ inspectionTrendAbs }} 较昨日</text>
+        <text class="kpi-cumulative">累计 <text class="kpi-cumulative-num">{{ displayedTotalText }}</text> 次</text>
       </view>
     </view>
     <view class="kpi-card" data-tab="licenses" data-sub="licenses" bindtap="onKpiTap">

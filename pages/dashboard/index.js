@@ -10,7 +10,14 @@ const {
   getVersionReleasesAPI,
   deleteVersionAPI,
   rollbackVersionAPI,
+  getInspectionCountAPI,
 } = require('../../utils/api')
+
+// 千分位格式化（miniapp 模板里不能直接 toLocaleString）
+const formatThousands = (n) => {
+  const s = String(Math.round(n || 0))
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
 
 // ============ 静态选项 ============
 const LICENSE_STATUS_OPTIONS = [
@@ -147,6 +154,13 @@ Page({
     stats: { customerCount: 0, licenseCount: 0, activeLicenseCount: 0, expiringSoonCount: 0, todayInspections: 0, todayAbnormal: 0 },
     inspectionTrend: 0,
     inspectionTrendAbs: 0,
+
+    // 累计检测次数：从 /inspection_count 拿真实总数，模板里展示 displayedTotalText（带千分位）
+    // displayedTotal 是动画中的当前值，从旧值 cubic ease-out 滚到 totalInspectionCount，
+    // 让"+1"刷新看起来像数字继续往上跳，不是每次都从 0 弹。
+    totalInspectionCount: 0,
+    displayedTotal: 0,
+    displayedTotalText: '0',
     expiringLicenses: [],
     abnormalReasonList: [],
     recentLogs: [],
@@ -291,13 +305,14 @@ Page({
     if (this.data.refreshing) return
     this.setData({ refreshing: true })
     try {
-      const [logRes, abnormalRes, customerRes, licenseRes, curRes, relRes] = await Promise.all([
+      const [logRes, abnormalRes, customerRes, licenseRes, curRes, relRes, cntRes] = await Promise.all([
         getLogsAPI().catch(() => []),
         getAbnormalLogsAPI().catch(() => []),
         getCustomersAPI().catch(() => []),
         getLicensesAPI().catch(() => []),
         getCurrentVersionsAPI().catch(() => null),
         getVersionReleasesAPI('desktop').catch(() => []),
+        getInspectionCountAPI().catch(() => null),
       ])
       const logs = Array.isArray(logRes) ? logRes : []
       const abnormalLogs = Array.isArray(abnormalRes) ? abnormalRes : []
@@ -305,6 +320,10 @@ Page({
       const licenses = Array.isArray(licenseRes) ? licenseRes : []
       const desktopVersion = (curRes && curRes.desktop) || null
       const desktopReleases = Array.isArray(relRes) ? relRes : []
+      // 后端返回 { code:200, data:{ total:int } }，request 会自动解包到 data 层 → cntRes.total
+      const totalInspectionCount = (cntRes && typeof cntRes.total === 'number') ? cntRes.total : 0
+      this.setData({ totalInspectionCount })
+      this._animateCountTo(totalInspectionCount)
 
       const refreshedAt = new Date()
       const refreshText = `更新于 ${refreshedAt.toLocaleTimeString()}`
@@ -327,6 +346,39 @@ Page({
     } finally {
       this.setData({ refreshing: false })
       wx.stopPullDownRefresh()
+    }
+  },
+
+  // ============ 累计检测次数动画 ============
+  // 没有 RAF，用 setInterval ~16ms tick 模拟。cubic ease-out，从 displayedTotal 滚到 target，
+  // 让"+1"看起来像数字继续往上跳，而不是每次刷新都从 0 弹。
+  _animateCountTo(target) {
+    const from = this.data.displayedTotal || 0
+    const delta = target - from
+    if (delta === 0) return
+    if (this._countAnimTimer) {
+      clearInterval(this._countAnimTimer)
+      this._countAnimTimer = null
+    }
+    const duration = Math.min(1500, Math.max(600, Math.abs(delta) * 8))
+    const start = Date.now()
+    this._countAnimTimer = setInterval(() => {
+      const t = Math.min(1, (Date.now() - start) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const v = Math.round(from + delta * eased)
+      this.setData({ displayedTotal: v, displayedTotalText: formatThousands(v) })
+      if (t >= 1) {
+        clearInterval(this._countAnimTimer)
+        this._countAnimTimer = null
+        this.setData({ displayedTotal: target, displayedTotalText: formatThousands(target) })
+      }
+    }, 32)
+  },
+
+  onUnload() {
+    if (this._countAnimTimer) {
+      clearInterval(this._countAnimTimer)
+      this._countAnimTimer = null
     }
   },
 

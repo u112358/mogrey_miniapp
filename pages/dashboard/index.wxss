@@ -143,6 +143,22 @@
 .kpi-card.warn .kpi-value { color: #fbbf24; }
 .kpi-card.danger .kpi-value { color: #f87171; }
 
+/* 累计 N 次 —— 不抢主数字戏，但等宽数字让滚动动画显眼 */
+.kpi-cumulative {
+  font-size: 18rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.55);
+  letter-spacing: 0.5rpx;
+  line-height: 1.3;
+}
+.kpi-cumulative-num {
+  font-family: 'SF Mono', Consolas, monospace;
+  color: #c7d2fe;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0 2rpx;
+}
+
 /* Chart */
 .chart-card {
   background: linear-gradient(135deg, rgba(40, 28, 70, 0.55), rgba(18, 12, 40, 0.5));
@@ -600,6 +616,9 @@
 
 .page.theme-light .kpi-trend.up { background: rgba(56,161,105,0.15); color: #22543d; }
 .page.theme-light .kpi-trend.down { background: rgba(229,62,62,0.15); color: #9b2c2c; }
+
+.page.theme-light .kpi-cumulative { color: rgba(26,35,50,0.55); }
+.page.theme-light .kpi-cumulative-num { color: #4338ca; }
 
 .page.theme-light .filter-chip {
   background: rgba(99, 102, 241, 0.15);
