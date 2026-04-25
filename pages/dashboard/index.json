@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "墨规云端 · 指挥中心",
+  "navigationBarBackgroundColor": "#0a0f1e",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true,
+  "backgroundColor": "#0a0f1e",
+  "backgroundTextStyle": "light",
+  "usingComponents": {}
+}

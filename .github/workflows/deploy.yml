@@ -1,0 +1,120 @@
+name: Upload to WeChat as 开发版本
+
+# 推送 main 触发上传；UI 也支持手动触发
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - '.github/README.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: upload-miniapp
+  cancel-in-progress: false  # 上传任务不要互相 cancel，防止微信侧版本号撞车
+
+jobs:
+  upload:
+    name: miniprogram-ci upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 拿全量历史方便算 build number
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Compute version + desc
+        id: meta
+        run: |
+          # 版本号方案: 1.<MINOR>.<BUILD>
+          #   MINOR = 0  （等用户后期需要新分支版本时手动 +1）
+          #   BUILD = git rev-list --count HEAD（commit 总数，单调递增；
+          #          只要不 force-push rewrite 历史就保证唯一）
+          MINOR=0
+          BUILD=$(git rev-list --count HEAD)
+          VERSION="1.${MINOR}.${BUILD}"
+
+          # 描述模板（用户约定）：Bingzhang 在 #日期#时间# 提交上传 新功能： 功能优化： Bug修复：
+          DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          TIME=$(TZ=Asia/Shanghai date +%H:%M)
+          SUBJECT="$(git log -1 --format=%s)"
+          # 微信限制 desc <= 1024 chars；标题 + commit subject 已经够，去掉双引号 / 反引号防 heredoc 撕掉
+          SUBJECT="${SUBJECT//\"/}"
+          SUBJECT="${SUBJECT//\`/}"
+          DESC="Bingzhang 在 ${DATE} ${TIME} 提交上传 - ${SUBJECT}"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "desc=$DESC"       >> "$GITHUB_OUTPUT"
+          echo "Will upload as: $VERSION — $DESC"
+
+      - name: Setup uploader tool
+        # miniprogram-ci 是 node 包，安装到 .ci-tool 子目录避免污染主项目
+        run: |
+          mkdir -p .ci-tool
+          cd .ci-tool
+          cat > package.json <<'EOF'
+          {
+            "name": "miniapp-uploader",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "miniprogram-ci": "^2.0.0"
+            }
+          }
+          EOF
+          npm install --omit=dev --no-audit --no-fund
+
+      - name: Decode private key
+        env:
+          MP_PRIVATE_KEY_B64: ${{ secrets.MP_PRIVATE_KEY_B64 }}
+        run: |
+          if [ -z "$MP_PRIVATE_KEY_B64" ]; then
+            echo "::error::Secret MP_PRIVATE_KEY_B64 未配置"
+            exit 1
+          fi
+          echo "$MP_PRIVATE_KEY_B64" | base64 -d > .ci-tool/private.key
+          chmod 600 .ci-tool/private.key
+          echo "private key OK ($(wc -c < .ci-tool/private.key) bytes)"
+
+      - name: Upload via miniprogram-ci
+        env:
+          V: ${{ steps.meta.outputs.version }}
+          D: ${{ steps.meta.outputs.desc }}
+          APPID: ${{ secrets.MP_APPID }}
+        run: |
+          cat > .ci-tool/upload.js <<'EOF'
+          const ci = require('miniprogram-ci')
+          const path = require('path')
+          ;(async () => {
+            const project = new ci.Project({
+              appid: process.env.APPID,
+              type: 'miniProgram',
+              projectPath: path.resolve(__dirname, '..'),
+              privateKeyPath: path.resolve(__dirname, 'private.key'),
+              ignores: ['node_modules/**/*', '.ci-tool/**/*', '.git/**/*', '.github/**/*'],
+            })
+            const result = await ci.upload({
+              project,
+              version: process.env.V,
+              desc: process.env.D,
+              setting: {
+                es6: true,
+                es7: true,
+                minify: true,
+                autoPrefixWXSS: true,
+              },
+              robot: 1,
+            })
+            console.log('Upload OK:', JSON.stringify(result, null, 2))
+          })().catch((err) => {
+            console.error('Upload failed:', err)
+            process.exit(1)
+          })
+          EOF
+          node .ci-tool/upload.js

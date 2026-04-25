@@ -1,0 +1,43 @@
+<view class="page">
+  <view class="container">
+    <view class="field">
+      <text class="label">加密狗 ID</text>
+      <input class="input" value="{{ form.dongle_id }}" data-k="dongle_id" bindinput="onInput" disabled="{{ formType === 'edit' }}" placeholder="如 VIRBOX-001" placeholder-style="color: rgba(255,255,255,.45);" />
+    </view>
+    <view class="field">
+      <text class="label">客户</text>
+      <picker mode="selector" range="{{ customers }}" range-key="company_name" bindchange="onCustomerChange">
+        <view class="picker">{{ selectedCustomerName }}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">设备别名</text>
+      <input class="input" value="{{ form.machine_alias }}" data-k="machine_alias" bindinput="onInput" placeholder="如 1号印刷机" placeholder-style="color: rgba(255,255,255,.45);" />
+    </view>
+    <view class="field">
+      <text class="label">绑定机器码</text>
+      <input class="input" value="{{ form.hwid }}" data-k="hwid" bindinput="onInput" placeholder="留空则客户端首次握手自动绑定" placeholder-style="color: rgba(255,255,255,.45);" />
+    </view>
+    <view class="field">
+      <text class="label">到期日期</text>
+      <picker mode="date" value="{{ form.expire_date }}" bindchange="onExpireChange">
+        <view class="picker">{{ form.expire_date || '请选择日期' }}</view>
+      </picker>
+    </view>
+    <view class="field row">
+      <text class="label">允许离线</text>
+      <switch checked="{{ !!form.offline_allowed }}" bindchange="onOfflineToggle" color="#667eea" />
+    </view>
+    <view class="field">
+      <text class="label">离线时长（小时）</text>
+      <input class="input" type="number" value="{{ form.offline_hours }}" data-k="offline_hours" bindinput="onInput" placeholder="如 48" placeholder-style="color: rgba(255,255,255,.45);" />
+    </view>
+    <view class="field">
+      <text class="label">状态</text>
+      <picker mode="selector" range="{{ stateLabels }}" bindchange="onStateChange">
+        <view class="picker">{{ form.status === 'inactive' ? '禁用' : '活跃' }}</view>
+      </picker>
+    </view>
+    <button class="solid" loading="{{ saving }}" bindtap="submit">保存</button>
+  </view>
+</view>

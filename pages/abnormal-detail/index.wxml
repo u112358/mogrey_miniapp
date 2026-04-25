@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="container" wx:if="{{ item }}">
+    <view class="reason-head">
+      <text class="reason-tag">拦截原因</text>
+      <text class="reason-title">{{ item.reason || '未分类' }}</text>
+    </view>
+
+    <view class="detail-grid">
+      <view class="detail-item">
+        <text class="detail-k">时间</text>
+        <text class="detail-v mono">{{ item.report_time || '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">加密狗</text>
+        <text class="detail-v mono">{{ item.dongle_id || '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">机器码 (HWID)</text>
+        <text class="detail-v mono small">{{ item.hwid || '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">原始 ID</text>
+        <text class="detail-v mono">#{{ item.id || '-' }}</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">设备指纹 (解析)</text>
+      <view class="info-box">
+        <text class="mono-line">主机名: {{ fp.hostname || '-' }}</text>
+        <text class="mono-line">MAC 地址: {{ fp.mac_address || '-' }}</text>
+        <text class="mono-line">IP 地址: {{ fp.ip_address || '-' }}</text>
+        <text class="mono-line">操作系统账号: {{ fp.os_user || '-' }}</text>
+        <text wx:if="{{ fp.os_version }}" class="mono-line">系统版本: {{ fp.os_version }}</text>
+        <text wx:if="{{ fp.platform }}" class="mono-line">平台: {{ fp.platform }}</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">完整指纹 JSON</text>
+      <view class="info-box"><text class="mono">{{ footprintJson }}</text></view>
+    </view>
+  </view>
+
+  <view wx:else class="page-loading"><text>加载中…</text></view>
+</view>

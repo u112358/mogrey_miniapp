@@ -1,0 +1,41 @@
+.login { padding: 120rpx 36rpx 36rpx; }
+
+.banner { padding: 10rpx 6rpx 48rpx; position: relative; z-index: 1; }
+.brand-row { display: flex; align-items: center; gap: 24rpx; }
+.brand-badge {
+  width: 108rpx; height: 108rpx; border-radius: 30rpx;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; font-size: 38rpx; font-weight: 800; letter-spacing: 2rpx;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 16rpx 32rpx rgba(99, 102, 241, 0.45), inset 0 2rpx 0 rgba(255,255,255,0.3);
+}
+.brand { display: block; font-size: 48rpx; font-weight: 800; color: #fff; letter-spacing: 1rpx; }
+.slogan { display: block; margin-top: 8rpx; color: rgba(255,255,255,0.55); font-size: 22rpx; }
+
+.card { margin-top: 8rpx; padding: 48rpx 36rpx 42rpx; }
+
+.section-title {
+  display: block;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 28rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  text-transform: uppercase;
+}
+
+.login-input {
+  margin-bottom: 16rpx;
+  box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2);
+}
+
+.login-btn { margin-top: 28rpx; width: 100%; }
+
+.footer-hint {
+  display: block;
+  margin-top: 28rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 3rpx;
+}

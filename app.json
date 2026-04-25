@@ -1,0 +1,23 @@
+{
+  "pages": [
+    "pages/login/index",
+    "pages/dashboard/index",
+    "pages/customer-form/index",
+    "pages/license-form/index",
+    "pages/version-form/index",
+    "pages/password-form/index",
+    "pages/log-detail/index",
+    "pages/abnormal-detail/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "墨规云端 · 指挥中心",
+    "navigationBarBackgroundColor": "#0a0f1e",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0a0f1e",
+    "backgroundColorTop": "#0a0f1e",
+    "backgroundColorBottom": "#120827",
+    "enablePullDownRefresh": false
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

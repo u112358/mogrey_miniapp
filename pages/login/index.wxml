@@ -1,0 +1,43 @@
+<view class="page login">
+  <view class="bg-layer">
+    <view class="bg-orb orb-1"></view>
+    <view class="bg-orb orb-2"></view>
+    <view class="bg-orb orb-3"></view>
+    <view class="bg-orb orb-4"></view>
+  </view>
+
+  <view class="banner">
+    <view class="brand-row">
+      <view class="brand-badge">MG</view>
+      <view>
+        <text class="brand">墨规云端</text>
+        <text class="slogan">工业对版 · 移动中控台</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="lq-glass card">
+    <text class="section-title">登录管理员账号</text>
+    <input
+      class="lq-input login-input"
+      value="{{ username }}"
+      placeholder="管理员账号"
+      placeholder-style="color: rgba(255,255,255,.45);"
+      bindinput="onUsernameInput"
+    />
+    <input
+      class="lq-input login-input"
+      password
+      value="{{ password }}"
+      placeholder="登录密码"
+      placeholder-style="color: rgba(255,255,255,.45);"
+      bindinput="onPasswordInput"
+    />
+    <button
+      class="lq-btn lq-btn-primary login-btn"
+      loading="{{ loading }}"
+      bindtap="handleLogin"
+    >进入指挥中心</button>
+    <text class="footer-hint">Mogrey Mobile Console</text>
+  </view>
+</view>

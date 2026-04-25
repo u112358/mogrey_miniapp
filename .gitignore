@@ -1,0 +1,22 @@
+# IDE
+.DS_Store
+.vscode/
+.idea/
+
+# 微信开发者工具产生的本地状态（项目私有配置必须留本地，不入库）
+project.private.config.json
+.wxcheckout/
+.history/
+
+# 上传密钥（千万不能入库！部署用 GHA Secret 注入）
+miniprogram-private.*.key
+*.private.key
+
+# 构建产物（如果有）
+node_modules/
+dist/
+miniprogram_npm/
+
+# 系统
+Thumbs.db
+*.log

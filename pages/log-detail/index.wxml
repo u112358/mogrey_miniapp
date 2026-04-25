@@ -1,0 +1,74 @@
+<view class="page">
+  <view class="container" wx:if="{{ log }}">
+    <view class="detail-grid">
+      <view class="detail-item">
+        <text class="detail-k">判定</text>
+        <view class="detail-v"><text class="pill {{ verdictClass }}">{{ verdictText }}</text></view>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">缺陷总数</text>
+        <text class="detail-v">{{ log.defect_total != null ? log.defect_total : '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">多墨 / 漏印</text>
+        <text class="detail-v">{{ log.defect_extra != null ? log.defect_extra : '-' }} / {{ log.defect_missing != null ? log.defect_missing : '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">耗时</text>
+        <text class="detail-v">{{ durationText }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">实例</text>
+        <text class="detail-v">{{ log.instances_count != null ? log.instances_count : '-' }}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-k">客户端</text>
+        <text class="detail-v">{{ log.client_version ? 'v' + log.client_version : '-' }}</text>
+      </view>
+    </view>
+
+    <view class="img-row">
+      <view class="img-card">
+        <text class="img-title">扫描图</text>
+        <image wx:if="{{ thumbUrl }}" class="img" src="{{ thumbUrl }}" mode="aspectFit" data-url="{{ thumbUrl }}" bindtap="preview" />
+        <view wx:else class="img-empty">-</view>
+      </view>
+      <view class="img-card">
+        <text class="img-title">差异图</text>
+        <image wx:if="{{ diffUrl }}" class="img" src="{{ diffUrl }}" mode="aspectFit" data-url="{{ diffUrl }}" bindtap="preview" />
+        <view wx:else class="img-empty">-</view>
+      </view>
+    </view>
+
+    <view wx:if="{{ log.tpl_file || log.scan_file }}" class="field">
+      <text class="label">源文件</text>
+      <view class="info-box">
+        <text class="mono-line">模板: {{ log.tpl_file || '-' }}</text>
+        <text class="mono-line">扫描: {{ log.scan_file || '-' }}</text>
+        <text wx:if="{{ log.tpl_dpi || log.scan_dpi }}" class="mono-line">DPI: 模板 {{ log.tpl_dpi || '-' }} / 扫描 {{ log.scan_dpi || '-' }}</text>
+        <text wx:if="{{ log.roi_count != null }}" class="mono-line">ROI: {{ log.roi_count }}</text>
+        <text wx:if="{{ log.rotation_angle != null }}" class="mono-line">旋转: {{ log.rotation_angle }}deg</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">缺陷明细</text>
+      <view class="info-box"><text class="mono">{{ log.defects_detail || '完美对版，无缺陷' }}</text></view>
+    </view>
+
+    <view class="field">
+      <text class="label">算法参数</text>
+      <view class="info-box"><text class="mono">{{ paramsPretty }}</text></view>
+    </view>
+
+    <view class="field">
+      <text class="label">设备指纹</text>
+      <view class="info-box"><text class="mono">{{ footprintPretty }}</text></view>
+    </view>
+
+    <view class="field">
+      <text class="label">原始 ID</text>
+      <view class="info-box"><text class="mono-small">#{{ log.id || '-' }} / {{ sessionShort }}</text></view>
+    </view>
+  </view>
+</view>

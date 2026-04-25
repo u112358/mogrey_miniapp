@@ -1,0 +1,326 @@
+<view class="page {{ theme === 'light' ? 'theme-light' : '' }}">
+  <!-- 壁纸 + 4 个漂浮光斑（dark/light 都启用）-->
+  <view class="bg-layer">
+    <view class="bg-orb orb-1"></view>
+    <view class="bg-orb orb-2"></view>
+    <view class="bg-orb orb-3"></view>
+    <view class="bg-orb orb-4"></view>
+  </view>
+
+  <!-- 顶部品牌 + 操作按钮 -->
+  <view class="hero">
+    <view class="hero-left">
+      <view class="hero-title">
+        <view class="brand-badge">MG</view>
+        <text class="hero-name">墨规云端</text>
+      </view>
+      <text class="hero-sub">{{ refreshText }}</text>
+    </view>
+    <view class="hero-actions">
+      <view class="theme-switch {{ theme === 'light' ? 'is-light' : '' }}" bindtap="toggleTheme">
+        <view class="switch-knob"></view>
+      </view>
+      <button class="ghost-btn" size="mini" bindtap="fetchAllData" loading="{{ refreshing }}">刷新</button>
+      <button class="ghost-btn" size="mini" bindtap="openPasswordPanel">改密</button>
+      <button class="ghost-btn danger" size="mini" bindtap="handleLogout">退出</button>
+    </view>
+  </view>
+
+  <!-- KPI -->
+  <view class="kpi-grid">
+    <view class="kpi-card kpi-primary" data-tab="logs" data-sub="detect" bindtap="onKpiTap">
+      <text class="kpi-label">今日检测</text>
+      <view class="kpi-row">
+        <text class="kpi-value">{{ stats.todayInspections }}</text>
+        <text wx:if="{{ inspectionTrend !== 0 }}" class="kpi-trend {{ inspectionTrend > 0 ? 'up' : 'down' }}">{{ inspectionTrend > 0 ? '▲' : '▼' }} {{ inspectionTrendAbs }} 较昨日</text>
+      </view>
+    </view>
+    <view class="kpi-card" data-tab="licenses" data-sub="licenses" bindtap="onKpiTap">
+      <text class="kpi-label">活跃授权</text>
+      <text class="kpi-value">{{ stats.activeLicenseCount }}<text class="kpi-dim"> / {{ stats.licenseCount }}</text></text>
+    </view>
+    <view class="kpi-card {{ stats.expiringSoonCount > 0 ? 'warn' : '' }}" bindtap="scrollToExpiring">
+      <text class="kpi-label">到期预警</text>
+      <text class="kpi-value">{{ stats.expiringSoonCount }}</text>
+    </view>
+    <view class="kpi-card {{ stats.todayAbnormal > 0 ? 'danger' : '' }}" data-tab="logs" data-sub="abnormal" bindtap="onKpiTap">
+      <text class="kpi-label">今日拦截</text>
+      <text class="kpi-value">{{ stats.todayAbnormal }}</text>
+    </view>
+  </view>
+
+  <!-- ============ 总览 ============ -->
+  <view hidden="{{ currentTab !== 'overview' }}" class="panel">
+    <view class="chart-card">
+      <view class="chart-head">
+        <view>
+          <text class="panel-title">检测趋势</text>
+          <text class="panel-hint"> 共 {{ trendTotal }} 次</text>
+        </view>
+        <view class="range-pills">
+          <view
+            wx:for="{{ rangeOptions }}"
+            wx:for-item="item"
+            wx:key="value"
+            class="range-pill {{ trendDays === item.value ? 'active' : '' }}"
+            data-value="{{ item.value }}"
+            bindtap="onRangeChange"
+          >{{ item.label }}</view>
+        </view>
+      </view>
+      <canvas
+        canvas-id="trendChart"
+        id="trendChart"
+        class="trend-canvas"
+        disable-scroll
+      ></canvas>
+      <view wx:if="{{ trendTotal === 0 }}" class="chart-empty">暂无检测数据</view>
+    </view>
+
+    <view class="panel-head" id="expiring-section">
+      <text class="panel-title">即将到期</text>
+      <text class="panel-hint">30 天内</text>
+    </view>
+    <view wx:if="{{ expiringLicenses.length === 0 }}" class="empty">暂无到期预警</view>
+    <view
+      wx:for="{{ expiringLicenses }}"
+      wx:for-item="item"
+      wx:key="dongle_id"
+      class="row-card"
+      data-dongle="{{ item.dongle_id }}"
+      bindtap="onExpiringTap"
+    >
+      <view class="row-main">
+        <text class="title">{{ item.dongle_id }}</text>
+        <text class="sub">{{ item._customerName }} · {{ item.machine_alias || '未命名设备' }}</text>
+      </view>
+      <view class="right">
+        <text class="pill {{ item._expireDays <= 7 ? 'danger' : 'warn' }}">{{ item._expireDays }} 天</text>
+      </view>
+    </view>
+
+    <view class="panel-head top-gap">
+      <text class="panel-title">安全雷达</text>
+      <text class="panel-hint">异常原因 Top</text>
+    </view>
+    <view wx:if="{{ abnormalReasonList.length === 0 }}" class="empty">无异常</view>
+    <view
+      wx:for="{{ abnormalReasonList }}"
+      wx:for-item="item"
+      wx:key="reason"
+      class="reason-item"
+      data-reason="{{ item.reason }}"
+      bindtap="goToAbnormalByReason"
+    >
+      <text class="reason-key">{{ item.reason }}</text>
+      <text class="reason-count">{{ item.count }}</text>
+    </view>
+
+    <view class="panel-head top-gap">
+      <text class="panel-title">最近检测</text>
+    </view>
+    <view wx:if="{{ recentLogs.length === 0 }}" class="empty">暂无检测记录</view>
+    <view
+      wx:for="{{ recentLogs }}"
+      wx:for-item="item"
+      wx:key="_key"
+      class="row-card"
+      data-index="{{ index }}"
+      bindtap="openRecentLog"
+    >
+      <view class="row-main">
+        <text class="title">{{ item.dongle_id || '-' }}</text>
+        <text class="sub">{{ item._shortTime }}{{ item.client_version ? ' · v' + item.client_version : '' }}</text>
+        <text class="sub">{{ item._defects }}</text>
+      </view>
+      <view class="right">
+        <text class="pill {{ item._verdictClass }}">{{ item._verdictLabel }}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 授权（授权 / 客户 sub-segment）============ -->
+  <view hidden="{{ currentTab !== 'licenses' }}" class="panel">
+    <view class="sub-segment">
+      <view class="sub-seg-item {{ licenseSubTab === 'licenses' ? 'active' : '' }}" data-sub="licenses" bindtap="onLicenseSubTap">授权</view>
+      <view class="sub-seg-item {{ licenseSubTab === 'customers' ? 'active' : '' }}" data-sub="customers" bindtap="onLicenseSubTap">客户</view>
+    </view>
+
+    <view hidden="{{ licenseSubTab !== 'licenses' }}">
+      <view class="toolbar">
+        <input class="search" value="{{ licenseKeyword }}" placeholder="搜索加密狗/设备/客户" placeholder-style="color: rgba(255,255,255,.45);" bindinput="onLicenseKeywordInput" />
+        <picker mode="selector" range="{{ licenseStatusOptions }}" range-key="label" bindchange="onLicenseStatusChange">
+          <view class="picker">{{ selectedLicenseStatusLabel }}</view>
+        </picker>
+      </view>
+      <view wx:if="{{ filteredLicenses.length === 0 }}" class="empty">暂无授权</view>
+      <view
+        wx:for="{{ filteredLicenses }}"
+        wx:for-item="item"
+        wx:key="dongle_id"
+        class="row-card"
+      >
+        <view class="row-main">
+          <text class="title">{{ item.dongle_id }}</text>
+          <text class="sub">{{ item._customerName }} · {{ item.machine_alias || '未命名' }}</text>
+          <text class="sub">到期 {{ item.expire_date || '-' }} · {{ item.offline_allowed ? '离线 ' + (item.offline_hours || 0) + 'h' : '不允许离线' }}</text>
+        </view>
+        <view class="right actions-col">
+          <text class="pill {{ item._statusClass }}">{{ item._statusText }}</text>
+          <view class="mini-actions">
+            <button size="mini" class="mini" data-dongle="{{ item.dongle_id }}" catchtap="copyDongle">复制</button>
+            <button size="mini" class="mini" data-dongle="{{ item.dongle_id }}" catchtap="onEditLicense">编辑</button>
+            <button size="mini" class="mini danger" data-dongle="{{ item.dongle_id }}" catchtap="handleDeleteLicense">删</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view hidden="{{ licenseSubTab !== 'customers' }}">
+      <input class="search full" value="{{ customerKeyword }}" placeholder="搜索公司/联系人/电话" placeholder-style="color: rgba(255,255,255,.45);" bindinput="onCustomerKeywordInput" />
+      <view wx:if="{{ filteredCustomers.length === 0 }}" class="empty">暂无客户</view>
+      <view
+        wx:for="{{ filteredCustomers }}"
+        wx:for-item="item"
+        wx:key="id"
+        class="row-card"
+      >
+        <view class="row-main">
+          <text class="title">{{ item.company_name || '-' }}</text>
+          <text class="sub">{{ item.contact_person || '-' }} · {{ item.phone || '-' }}</text>
+          <text class="sub">操作员 {{ item.operator_name || '-' }} · 授权 {{ item._licenseCount }} 台</text>
+        </view>
+        <view class="right actions-col">
+          <view class="mini-actions">
+            <button size="mini" class="mini" data-id="{{ item.id }}" catchtap="onEditCustomer">编辑</button>
+            <button size="mini" class="mini danger" data-id="{{ item.id }}" catchtap="handleDeleteCustomer">删</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="fab" bindtap="onFabTap">+ {{ licenseSubTab === 'licenses' ? '授权' : '客户' }}</view>
+  </view>
+
+  <!-- ============ 日志（检测 / 拦截 sub-segment）============ -->
+  <view hidden="{{ currentTab !== 'logs' }}" class="panel">
+    <view class="sub-segment">
+      <view class="sub-seg-item {{ logSubTab === 'detect' ? 'active' : '' }}" data-sub="detect" bindtap="onLogSubTap">检测日志</view>
+      <view class="sub-seg-item {{ logSubTab === 'abnormal' ? 'active' : '' }}" data-sub="abnormal" bindtap="onLogSubTap">安全拦截</view>
+    </view>
+
+    <view hidden="{{ logSubTab !== 'detect' }}">
+      <view class="toolbar">
+        <input class="search" value="{{ logKeyword }}" placeholder="搜索设备/缺陷/文件名" placeholder-style="color: rgba(255,255,255,.45);" bindinput="onLogKeywordInput" />
+        <picker mode="selector" range="{{ verdictOptions }}" range-key="label" bindchange="onVerdictFilterChange">
+          <view class="picker">{{ selectedVerdictLabel }}</view>
+        </picker>
+      </view>
+      <view wx:if="{{ filteredLogs.length === 0 }}" class="empty">暂无日志</view>
+      <view
+        wx:for="{{ filteredLogs }}"
+        wx:for-item="item"
+        wx:key="_key"
+        class="row-card log-card"
+        data-index="{{ index }}"
+        bindtap="openLogDetail"
+      >
+        <view class="row-main">
+          <text class="title">{{ item.dongle_id || '-' }}</text>
+          <text class="sub">{{ item._shortTime }}{{ item.client_version ? ' · v' + item.client_version : '' }}{{ item._duration }}</text>
+          <text class="sub">{{ item._defects }}</text>
+          <text wx:if="{{ item.tpl_file || item.scan_file }}" class="sub mono-small">{{ (item.tpl_file || '—') }} ↔ {{ (item.scan_file || '—') }}</text>
+        </view>
+        <view class="right">
+          <text class="pill {{ item._verdictClass }}">{{ item._verdictLabel }}</text>
+        </view>
+      </view>
+    </view>
+
+    <view hidden="{{ logSubTab !== 'abnormal' }}">
+      <view wx:if="{{ abnormalReasonFilter }}" class="filter-chip" bindtap="clearAbnormalFilter">
+        <text class="filter-chip-label">筛选</text>
+        <text class="filter-chip-val">{{ abnormalReasonFilter }}</text>
+        <text class="filter-chip-close">×</text>
+      </view>
+      <view wx:if="{{ filteredAbnormalLogs.length === 0 }}" class="empty">无异常拦截</view>
+      <view
+        wx:for="{{ filteredAbnormalLogs }}"
+        wx:for-item="item"
+        wx:for-index="idx"
+        wx:key="_key"
+        class="row-card"
+        data-index="{{ idx }}"
+        bindtap="openAbnormalDetail"
+      >
+        <view class="row-main">
+          <text class="title">{{ item.reason || '未分类' }}</text>
+          <text class="sub">{{ item._shortTime }} · {{ item.dongle_id || '-' }}</text>
+          <text class="sub mono-small">{{ item._footprint }}</text>
+        </view>
+        <view class="right">
+          <text class="pill danger">拦截</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 发版 ============ -->
+  <view hidden="{{ currentTab !== 'versions' }}" class="panel">
+    <view class="panel-head">
+      <text class="panel-title">桌面端版本</text>
+      <button size="mini" class="mini strong" bindtap="onAddVersion">发布版本</button>
+    </view>
+
+    <view wx:if="{{ desktopVersion }}" class="version-current">
+      <text class="version-current-head">当前 v{{ desktopVersion.version }}</text>
+      <text class="version-current-item">最小支持 v{{ desktopVersion.min_supported_version }}</text>
+      <text class="version-current-item">{{ desktopVersion.force_update ? '🚨 强制更新' : '可选更新' }}</text>
+    </view>
+
+    <view wx:if="{{ desktopReleases.length === 0 }}" class="empty">暂无版本记录</view>
+    <view
+      wx:for="{{ desktopReleases }}"
+      wx:for-item="item"
+      wx:key="id"
+      class="row-card"
+    >
+      <view class="row-main">
+        <text class="title">v{{ item.version }} <text class="sub-inline">最小 {{ item.min_supported_version }} · {{ item.force_update ? '强更' : '可选' }}</text></text>
+        <text class="sub mono-small">{{ item.download_url || '-' }}</text>
+        <text class="sub">{{ item.changelog || '无说明' }}</text>
+        <text class="sub">{{ item.created_at || '' }}</text>
+      </view>
+      <view class="right actions-col">
+        <text class="pill {{ item.is_current ? 'ok' : 'gray' }}">{{ item.is_current ? '当前' : '历史' }}</text>
+        <view class="mini-actions">
+          <button size="mini" class="mini" data-id="{{ item.id }}" catchtap="onEditVersion">编辑</button>
+          <button wx:if="{{ !item.is_current }}" size="mini" class="mini" data-id="{{ item.id }}" data-version="{{ item.version }}" catchtap="handleRollbackVersion">启用</button>
+          <button wx:if="{{ !item.is_current }}" size="mini" class="mini danger" data-id="{{ item.id }}" data-version="{{ item.version }}" catchtap="handleDeleteVersion">删</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 底部 Dock ============ -->
+  <view class="dock-wrap">
+    <view class="dock">
+      <view class="dock-item {{ currentTab === 'overview' ? 'active' : '' }}" data-tab="overview" bindtap="onDockTap">
+        <text class="dock-icon">◐</text>
+        <text class="dock-label">总览</text>
+      </view>
+      <view class="dock-item {{ currentTab === 'licenses' ? 'active' : '' }}" data-tab="licenses" bindtap="onDockTap">
+        <text class="dock-icon">◈</text>
+        <text class="dock-label">授权</text>
+      </view>
+      <view class="dock-item {{ currentTab === 'logs' ? 'active' : '' }}" data-tab="logs" bindtap="onDockTap">
+        <text class="dock-icon">◎</text>
+        <text class="dock-label">日志</text>
+      </view>
+      <view class="dock-item {{ currentTab === 'versions' ? 'active' : '' }}" data-tab="versions" bindtap="onDockTap">
+        <text class="dock-icon">◇</text>
+        <text class="dock-label">发版</text>
+      </view>
+    </view>
+  </view>
+</view>
