@@ -35,7 +35,7 @@ mogrey_miniapp/
 ## 本地开发
 
 1. 装 [微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
-2. 导入 → 选 `mogrey_miniapp/` 目录 → AppID 自动从 `project.config.json` 读到 `wxaf8f7dba8b80da38`
+2. 导入 → 选 `mogrey_miniapp/` 目录 → AppID 自动从 `project.config.json` 读到 `wx8e9e6aa616c9d78a`
 3. 编译运行
 
 ## 自动上传到微信（GitHub Actions）
@@ -47,7 +47,7 @@ push 到 `main` 后自动通过 [miniprogram-ci](https://developers.weixin.qq.co
 
 | Secret 名 | 值 |
 |---|---|
-| `MP_APPID` | `wxaf8f7dba8b80da38` |
+| `MP_APPID` | `wx8e9e6aa616c9d78a` |
 | `MP_PRIVATE_KEY_B64` | **base64 编码后**的"小程序代码上传密钥" `.key` 文件内容 |
 
 ### 重要：上传密钥 ≠ AppSecret
@@ -64,7 +64,7 @@ push 到 `main` 后自动通过 [miniprogram-ci](https://developers.weixin.qq.co
 ### Secret 转 base64
 
 ```bash
-base64 -w0 ~/Downloads/private.wxaf8f7dba8b80da38.key
+base64 -w0 ~/Downloads/private.wx8e9e6aa616c9d78a.key
 ```
 
 把输出整段（无换行）粘到 GitHub Secret `MP_PRIVATE_KEY_B64`。
