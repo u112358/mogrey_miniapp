@@ -1,7 +1,7 @@
 {
   "description": "墨规云端 · 指挥中心（移动后台）",
   "miniprogramRoot": "./",
-  "appid": "wx8e9e6aa616c9d78a",
+  "appid": "wxaf8f7dba8b80da38",
   "projectname": "mogrey_miniapp",
   "setting": {
     "es6": true,
